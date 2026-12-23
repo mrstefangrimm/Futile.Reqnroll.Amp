@@ -21,21 +21,28 @@ public static class TestStartup
         builder.RegisterType<CalculatorService>().AsSelf().InstancePerLifetimeScope();
         builder.RegisterType<CalculatorApiClient>().AsSelf().InstancePerDependency();
         builder.RegisterType<HttpClientDriver>().AsSelf().InstancePerLifetimeScope();
+        builder.RegisterType<CustomWebApplicationFactory>().AsSelf().InstancePerLifetimeScope();
         builder.RegisterType<HttpClientFactory>().As<IDriverInstanceFactory<HttpClient>>().InstancePerLifetimeScope();
-
-        var factory = new CustomWebApplicationFactory();
-        HttpClientFactory.Instance = factory.CreateClient();
-        HttpClientFactory.Instance.BaseAddress = new Uri("http://localhost/api/calculation");
     }
 }
 
-internal class HttpClientFactory : IDriverInstanceFactory<HttpClient>
+internal class HttpClientFactory(CustomWebApplicationFactory factory) : IDriverInstanceFactory<HttpClient>, IDisposable
 {
-    public static HttpClient Instance { get; set; }
+    private HttpClient _client;
 
     public HttpClient Create()
     {
-        return Instance;
+        _client ??= factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("http://localhost/api/calculation")
+        });
+        return _client;
+    }
+
+    public void Dispose()
+    {
+        _client?.Dispose();
+        _client = null;
     }
 }
 

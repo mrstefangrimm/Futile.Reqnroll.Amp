@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 15
 
     steps:
-    - name: NuGet login (temp API key)
+    - name: NuGet login
       uses: NuGet/login@v1
       id: login
       with:
@@ -27,10 +27,11 @@ jobs:
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 10.0.x
-    - name: Set VERSION variable from tag
+    - name: Set VERSION variable from path
       run: |
-        echo "VERSION=${GITHUB_REF_NAME/release\/}" >> $GITHUB_ENV
-        echo "${VERSION}"
+        VERSION="${GITHUB_REF_NAME/release\/}"
+        echo "VERSION=$VERSION" >> $GITHUB_ENV
+        echo "$VERSION"
     - name: Pack Reqnroll.Amp
       run: |
         dotnet restore src/Reqnroll.Amp/Reqnroll.Amp.csproj

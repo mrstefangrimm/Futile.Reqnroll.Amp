@@ -37,27 +37,32 @@ public class FlaUIDriverBase : AmpDriver<Window>, IDisposable
             return _instanceFactory.Create();
         }
 
-        var flaUi = _appSettings.Value.FlaUi;
+        var flaUi = _appSettings.Value.FlaUi ?? throw new InvalidOperationException("No FlaUI section defined in reqnroll.ampsettings.json.");
+        var settings = flaUi.Settings ?? throw new InvalidOperationException("No FlaUI settings defined in reqnroll.ampsettings.json.");
 
-        _automation = flaUi.Settings.UIA switch
+        _automation = settings.UIA switch
         {
             FlaUIA.UIA2 => new UIA2Automation(),
             FlaUIA.UIA3 => new UIA3Automation(),
-            _ => throw new InvalidOperationException($"Invalid FlaUI Automation {flaUi.Settings.UIA}."),
+            _ => throw new InvalidOperationException($"Invalid FlaUI Automation {settings.UIA}."),
         };
 
         try
         {
             var profile = GetLaunchProfile(flaUi.Profiles, _launchProfileName);
-            if (profile == null) { throw new InvalidOperationException($"Invalid profile with name {_launchProfileName}."); }
+
+            if (string.IsNullOrWhiteSpace(profile.App))
+            {
+                throw new InvalidOperationException($"Invalid or missing App for FlaUI profile '{_launchProfileName}'.");
+            }
 
             if (profile.Launch == LaunchCommand.Exe)
             {
-                _application = Application.Launch(profile.App, _launchArguments ?? profile.Arguments);
+                _application = Application.Launch(profile.App, _launchArguments ?? profile.Arguments ?? string.Empty);
             }
             else if (profile.Launch == LaunchCommand.StoreApp)
             {
-                _application = Application.LaunchStoreApp(profile.App, _launchArguments ?? profile.Arguments);
+                _application = Application.LaunchStoreApp(profile.App, _launchArguments ?? profile.Arguments ?? string.Empty);
             }
             else
             {

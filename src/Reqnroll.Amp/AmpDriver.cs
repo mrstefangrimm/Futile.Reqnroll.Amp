@@ -40,14 +40,27 @@ public abstract class AmpDriver<T>
     protected abstract T LaunchProfile();
 
     protected static TSettingsProfile GetLaunchProfile<TSettingsProfile>(IDictionary<string, TSettingsProfile>? profiles, string? profileName)
+        where TSettingsProfile : class
     {
-        if (profiles == null || !profiles.Any()) { throw new InvalidOperationException("No profile defined in reqnroll.ampsettings.json."); }
+        if (profiles == null || !profiles.Any())
+        {
+            throw new InvalidOperationException("No profile defined in reqnroll.ampsettings.json.");
+        }
+
         if (profileName == null)
         {
             profileName = profiles.Keys.FirstOrDefault();
-            if (profileName == null || string.IsNullOrEmpty(profileName)) { throw new InvalidOperationException($"Invalid profile name {profileName}."); }
+            if (string.IsNullOrEmpty(profileName))
+            {
+                throw new InvalidOperationException($"Invalid profile name '{profileName}'.");
+            }
         }
 
-        return profiles[profileName];
+        if (!profiles.TryGetValue(profileName, out var profile) || profile == null)
+        {
+            throw new InvalidOperationException($"Invalid profile with name '{profileName}'.");
+        }
+
+        return profile;
     }
 }

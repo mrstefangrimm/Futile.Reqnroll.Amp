@@ -20,9 +20,14 @@ public class PlayWrightDriverBase : AmpDriver<Task<IPage>>, IDisposable, IAsyncD
             return await _instanceFactory.Create();
         }
 
-        var apiSettings = _appSettings.Value.Playwright;
+        var apiSettings = _appSettings.Value.Playwright ?? throw new InvalidOperationException("No Playwright section defined in reqnroll.ampsettings.json.");
         var profile = GetLaunchProfile(apiSettings.Profiles, _launchProfileName);
-        if (profile == null) { throw new InvalidOperationException($"Invalid profile with name {_launchProfileName}."); }
+
+        var url = _launchArguments ?? profile.Url;
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            throw new InvalidOperationException($"Invalid or missing Url for Playwright profile '{_launchProfileName}'.");
+        }
 
         var args = new List<string>();
         ViewportSize? viewPortSize = null;
@@ -54,7 +59,7 @@ public class PlayWrightDriverBase : AmpDriver<Task<IPage>>, IDisposable, IAsyncD
 
             _homePage = await _context.NewPageAsync();
 
-            await _homePage.GotoAsync(_launchArguments ?? profile.Url);
+            await _homePage.GotoAsync(url);
 
             return _homePage;
         }

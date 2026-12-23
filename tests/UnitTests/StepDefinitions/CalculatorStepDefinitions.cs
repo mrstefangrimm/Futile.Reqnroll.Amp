@@ -8,6 +8,7 @@ namespace UnitTests.StepDefinitions
     {
         private Dictionary<string, WebApiProfile>? _webApiProfiles;
         private WebApiProfile? _webApiProfile;
+        private Exception? _exception;
 
         [Given("WebApi profile is defined in reqnroll.ampsettings.json")]
         public void GivenWebApiProfileIsDefinedInReqnroll_Ampsettings_Json()
@@ -18,16 +19,47 @@ namespace UnitTests.StepDefinitions
             };
         }
 
+        [Given("no WebApi profile is defined in reqnroll.ampsettings.json")]
+        public void GivenNoWebApiProfileIsDefinedInReqnroll_Ampsettings_Json()
+        {
+            _webApiProfiles = [];
+        }
+
         [When("no name is provided")]
         public void WhenNoNameIsProvided()
         {
-            _webApiProfile = HttpClientDriverFake.GetProfile(_webApiProfiles, null);
+            TryGetProfile(null);
+        }
+
+        [When("the name {string} is provided")]
+        public void WhenTheNameIsProvided(string profileName)
+        {
+            TryGetProfile(profileName);
         }
 
         [Then("the profile should be selected")]
         public void ThenTheProfileShouldBeSelected()
         {
+            Assert.Null(_exception);
             Assert.Equal("https://localhost:5001", _webApiProfile?.Url);
+        }
+
+        [Then("an InvalidOperationException should be thrown")]
+        public void ThenAnInvalidOperationExceptionShouldBeThrown()
+        {
+            Assert.IsType<InvalidOperationException>(_exception);
+        }
+
+        private void TryGetProfile(string? profileName)
+        {
+            try
+            {
+                _webApiProfile = HttpClientDriverFake.GetProfile(_webApiProfiles, profileName);
+            }
+            catch (Exception ex)
+            {
+                _exception = ex;
+            }
         }
 
     }

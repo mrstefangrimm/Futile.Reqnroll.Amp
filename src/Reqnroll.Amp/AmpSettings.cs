@@ -2,66 +2,66 @@ namespace Reqnroll.Amp;
 
 public class AmpSettings
 {
-    public PlaywrightConfiguration Playwright { get; set; } = null!;
-    public WebApiConfiguration WebApi { get; set; } = null!;
-    public FlaUIConfiguration FlaUi { get; set; } = null!;
+    public PlaywrightConfiguration? Playwright { get; set; }
+    public WebApiConfiguration? WebApi { get; set; }
+    public FlaUIConfiguration? FlaUi { get; set; }
 }
 
 public class PlaywrightConfiguration
 {
-    public Dictionary<string, PlaywrightProfile> Profiles { get; set; } = null!;
+    public Dictionary<string, PlaywrightProfile>? Profiles { get; set; }
 }
 
 public class PlaywrightProfile
 {
-    public string Url { get; set; } = null!;
+    public string? Url { get; set; }
     public bool Headless { get; set; } = false;
     public int SlowMo { get; set; } = 200;
-    public string ChromeExecutablePath { get; set; } = null!;
+    public string? ChromeExecutablePath { get; set; }
 
-    public WindowPosition Position { get; set; } = null!;
-    public WindowSize Size { get; set; } = null!;
+    public WindowPosition? Position { get; set; }
+    public WindowSize? Size { get; set; }
 }
 
 public class WebApiConfiguration
 {
-    public Dictionary<string, WebApiProfile> Profiles { get; set; } = null!;
+    public Dictionary<string, WebApiProfile>? Profiles { get; set; }
 }
 
 public class WebApiProfile
 {
-    public string Url { get; set; } = null!;
+    public string? Url { get; set; }
 }
 
 public class FlaUIConfiguration
 {
-    public FlaUISettings Settings { get; set; } = null!;
-    public Dictionary<string, FlaUIProfile> Profiles { get; set; } = null!;
+    public FlaUISettings? Settings { get; set; }
+    public Dictionary<string, FlaUIProfile>? Profiles { get; set; }
 }
 
 public class FlaUISettings
 {
-    public FlaUIA? UIA { get; set; } = null;
-    public ErrorCapturing Capturing { get; set; } = null!;
+    public FlaUIA? UIA { get; set; }
+    public ErrorCapturing? Capturing { get; set; }
 }
 
 public class FlaUIProfile
 {
-    public string App { get; set; } = null!;
+    public string? App { get; set; }
 
-    public string Arguments { get; set; } = null!;
+    public string? Arguments { get; set; }
 
-    public LaunchCommand? Launch { get; set; } = null;
+    public LaunchCommand? Launch { get; set; }
 
-    public WindowPosition Position { get; set; } = null!;
-    public WindowSize Size { get; set; } = null!;
+    public WindowPosition? Position { get; set; }
+    public WindowSize? Size { get; set; }
 }
 
 public class ErrorCapturing
 {
-    public CapturingType? Type { get; set; } = null;
-    public string OutputPath { get; set; } = null!;
-    public string FFMPEG { get; set; } = null!;
+    public CapturingType? Type { get; set; }
+    public string? OutputPath { get; set; }
+    public string? FFMPEG { get; set; }
 }
 
 public enum FlaUIA

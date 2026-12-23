@@ -38,13 +38,18 @@ public class HttpClientDriverBase : AmpDriver<HttpClient>, IDisposable
             return _instanceFactory.Create();
         }
 
-        var apiSettings = _appSettings.Value.WebApi;
+        var apiSettings = _appSettings.Value.WebApi ?? throw new InvalidOperationException("No WebApi section defined in reqnroll.ampsettings.json.");
         var profile = GetLaunchProfile(apiSettings.Profiles, _launchProfileName);
-        if (profile == null) { throw new InvalidOperationException($"Invalid profile with name {_launchProfileName}."); }
+
+        var baseUrl = _launchArguments ?? profile.Url;
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            throw new InvalidOperationException($"Invalid or missing Url for WebApi profile '{_launchProfileName}'.");
+        }
 
         _instance = new HttpClient
         {
-            BaseAddress = new Uri(_launchArguments ?? profile.Url)
+            BaseAddress = new Uri(baseUrl)
         };
 
         return _instance;
