@@ -1,4 +1,4 @@
-ARG PLAYWRIGHT_VERSION=v1.66.0-noble
+ARG PLAYWRIGHT_VERSION=v1.66.1-noble
 
 # Stage 1: Build
 FROM mcr.microsoft.com/playwright/dotnet:${PLAYWRIGHT_VERSION} AS build

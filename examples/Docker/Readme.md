@@ -42,7 +42,7 @@ Build and run the test container.
 ```bash
 cd ../../examples/Docker/PlayWright.Specs/
 docker build . -t webcalculator.specs:latest
-docker run -it --rm --name webcalculator.specs --network calcnet -v.://src/WebCalculator.Specs/bin/Debug/net10.0/report --rm webcalculator.specs:latest
+docker run -it --rm --name webcalculator.specs --network calcnet -v.://src/WebCalculator.Specs/bin/Debug/net10.0/reports --rm webcalculator.specs:latest
 ```
 
 Execute the tests in the test container. `xunit.v3` creates an executable.
@@ -68,7 +68,7 @@ Build and run the test container.
 ```bash
 cd ../HttpClient.Specs/
 docker build . -t webcalculatorapi.specs:latest
-docker run -it --rm --name webcalculatorapi.specs --network calcnet -v.://src/WebCalculatorApi.Specs/bin/Debug/net10.0/report --rm webcalculatorapi.specs:latest
+docker run -it --rm --name webcalculatorapi.specs --network calcnet -v.://src/WebCalculatorApi.Specs/bin/Debug/net10.0/reports --rm webcalculatorapi.specs:latest
 ```
 
 Execute the tests in the test container. `xunit.v3` creates an executable.
