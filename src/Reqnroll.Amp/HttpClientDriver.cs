@@ -51,13 +51,13 @@ public class HttpClientDriverBase : AmpDriver<HttpClient>, IDisposable
     }
 }
 
-public class HttpClientDriver : HttpClientDriverBase
+public sealed class HttpClientDriver : HttpClientDriverBase
 {
     public HttpClientDriver(IOptions<AmpSettings> appSettings) : base(appSettings, null) { }
     public HttpClientDriver(IOptions<AmpSettings> appSettings, IDriverInstanceFactory<HttpClient> instanceFactory) : base(appSettings, instanceFactory) { }
 }
 
-public class HttpClientDriver<N> : HttpClientDriverBase
+public sealed class HttpClientDriver<N> : HttpClientDriverBase
 {
     public HttpClientDriver(IOptions<AmpSettings> appSettings) : base(appSettings, null) { }
     public HttpClientDriver(IOptions<AmpSettings> appSettings, IDriverInstanceFactory<HttpClient> instanceFactory) : base(appSettings, instanceFactory) { }

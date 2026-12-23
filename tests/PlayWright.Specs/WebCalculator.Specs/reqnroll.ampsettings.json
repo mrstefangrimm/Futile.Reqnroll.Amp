@@ -21,7 +21,7 @@
         }
       },
       "Futile Calculator slowmo local url": {
-        "url": " https://localhost:5001",
+        "url": "https://localhost:5001",
         "headless": false,
         "slowMo": 1000
       },

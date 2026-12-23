@@ -18,14 +18,14 @@ public abstract class AmpDriver<T>
     }
 
     /// <summary>
-    /// The tested object with can be a window (flaui), a web page (playwright), a http connection.
+    /// The tested object which can be a window (flaui), a web page (playwright), a http connection.
     /// </summary>
     public T Stub => _lazyInstance.Value;
 
     /// <summary>
     /// Select the test profile. This must be done before Stub is called.
     /// </summary>
-    /// <exception cref="InvalidOperationException">thrown is Stub was called before.</exception>
+    /// <exception cref="InvalidOperationException">thrown if Stub was called before.</exception>
     public void SelectProfile(string profileName, string? launchArguments = null)
     {
         if (_lazyInstance.IsValueCreated)
