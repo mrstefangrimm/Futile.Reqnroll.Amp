@@ -5,7 +5,7 @@
     "featureLanguage": "en"
   },
   "formatters": {
-    "html": { "outputFilePath": "report/reqnroll_report.html" },
-    "message": { "outputFilePath": "report/cucumber_messages.ndjson" }
+    "html": { "outputFilePath": "reports/reqnroll_report.html" },
+    "message": { "outputFilePath": "reports/cucumber_messages.ndjson" }
   }
 }

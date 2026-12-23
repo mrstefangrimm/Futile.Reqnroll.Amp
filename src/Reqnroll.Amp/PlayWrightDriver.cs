@@ -5,15 +5,13 @@ namespace Reqnroll.Amp;
 
 public class PlayWrightDriverBase : AmpDriver<Task<IPage>>, IDisposable, IAsyncDisposable
 {
+    private IPlaywright? _playwright;
+    private IBrowser? _browser;
+    private IBrowserContext? _context;
     private IPage? _homePage;
     private bool _disposed;
 
     public PlayWrightDriverBase(IOptions<AmpSettings> appSettings, IDriverInstanceFactory<Task<IPage>>? instanceFactory) : base(appSettings, instanceFactory) { }
-
-    ~PlayWrightDriverBase()
-    {
-        Dispose(false);
-    }
 
     protected override async Task<IPage> LaunchProfile()
     {
@@ -38,25 +36,33 @@ public class PlayWrightDriverBase : AmpDriver<Task<IPage>>, IDisposable, IAsyncD
             viewPortSize = ViewportSize.NoViewport;
         }
 
-        var playwright = await Playwright.CreateAsync();
-        var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+        try
         {
-            Headless = profile.Headless,
-            SlowMo = profile.SlowMo,
-            ExecutablePath = profile.ChromeExecutablePath,
-            Args = args
-        });
+            _playwright = await Playwright.CreateAsync();
+            _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+            {
+                Headless = profile.Headless,
+                SlowMo = profile.SlowMo,
+                ExecutablePath = profile.ChromeExecutablePath,
+                Args = args
+            });
 
-        var context = await browser.NewContextAsync(new BrowserNewContextOptions
+            _context = await _browser.NewContextAsync(new BrowserNewContextOptions
+            {
+                ViewportSize = viewPortSize
+            });
+
+            _homePage = await _context.NewPageAsync();
+
+            await _homePage.GotoAsync(_launchArguments ?? profile.Url);
+
+            return _homePage;
+        }
+        catch
         {
-            ViewportSize = viewPortSize
-        });
-
-        _homePage = await context.NewPageAsync();
-
-        await _homePage.GotoAsync(_launchArguments ?? profile.Url);
-
-        return _homePage;
+            await CloseResourcesAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     public void Dispose()
@@ -72,13 +78,9 @@ public class PlayWrightDriverBase : AmpDriver<Task<IPage>>, IDisposable, IAsyncD
             return;
         }
 
-        if (_homePage != null && !_homePage.IsClosed)
-        {
-            await _homePage.CloseAsync();
-            _homePage = null;
-        }
-
         _disposed = true;
+        await CloseResourcesAsync().ConfigureAwait(false);
+        GC.SuppressFinalize(this);
     }
 
     protected virtual void Dispose(bool disposing)
@@ -88,14 +90,52 @@ public class PlayWrightDriverBase : AmpDriver<Task<IPage>>, IDisposable, IAsyncD
             return;
         }
 
-        if (_homePage != null && !_homePage.IsClosed)
-        {
-            var closingTask = _homePage.CloseAsync();
-            closingTask.Wait(TimeSpan.FromSeconds(5));
-            _homePage = null;
-        }
-
         _disposed = true;
+        Task.Run(() => CloseResourcesAsync().AsTask()).Wait(TimeSpan.FromSeconds(10));
+    }
+
+    private async ValueTask CloseResourcesAsync()
+    {
+        var homePage = _homePage;
+        _homePage = null;
+        var context = _context;
+        _context = null;
+        var browser = _browser;
+        _browser = null;
+        var playwright = _playwright;
+        _playwright = null;
+
+        try
+        {
+            if (homePage != null && !homePage.IsClosed)
+            {
+                await homePage.CloseAsync().ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            try
+            {
+                if (context != null)
+                {
+                    await context.CloseAsync().ConfigureAwait(false);
+                }
+            }
+            finally
+            {
+                try
+                {
+                    if (browser != null)
+                    {
+                        await browser.CloseAsync().ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    playwright?.Dispose();
+                }
+            }
+        }
     }
 }
 

@@ -9,11 +9,6 @@ public class HttpClientDriverBase : AmpDriver<HttpClient>, IDisposable
 
     public HttpClientDriverBase(IOptions<AmpSettings> appSettings, IDriverInstanceFactory<HttpClient>? instanceFactory) : base(appSettings, instanceFactory) { }
 
-    ~HttpClientDriverBase()
-    {
-        Dispose(false);
-    }
-
     public void Dispose()
     {
         Dispose(true);
