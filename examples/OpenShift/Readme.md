@@ -26,6 +26,12 @@ oc apply -f ./buildconfig-s2i-webcalculator.yaml
 oc apply -f ./buildconfig-s2i-webcalculatorapi.yaml
 oc apply -f ./buildconfig-s2i-webcalculator.spec.yaml
 oc apply -f ./buildconfig-s2i-webcalculatorapi.spec.yaml
+
+# Optional: switch the Git branch/tag/ref (defaults to main)
+oc patch bc/s2i-webcalculator --type=merge -p '{"spec":{"source":{"git":{"ref":"feature-branch"}}}}'
+oc patch bc/s2i-webcalculatorapi --type=merge -p '{"spec":{"source":{"git":{"ref":"feature-branch"}}}}'
+oc patch bc/s2i-webcalculator-spec --type=merge -p '{"spec":{"source":{"git":{"ref":"feature-branch"}}}}'
+oc patch bc/s2i-webcalculatorapi-spec --type=merge -p '{"spec":{"source":{"git":{"ref":"feature-branch"}}}}'
 ```
 
 ### 2 Start the Builds

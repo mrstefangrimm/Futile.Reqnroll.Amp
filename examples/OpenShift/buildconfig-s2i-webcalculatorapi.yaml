@@ -18,7 +18,7 @@ spec:
     type: Git
     git:
       uri: 'https://github.com/mrstefangrimm/Futile.Reqnroll.Amp'
-      ref: updates_antigravity
+      ref: main
     contextDir: tests/WebCalculatorApi
   runPolicy: Serial
   completionDeadlineMinutes: 5
