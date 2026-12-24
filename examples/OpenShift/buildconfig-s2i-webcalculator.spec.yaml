@@ -21,4 +21,4 @@ spec:
       ref: updates_antigravity
     contextDir: examples/Docker/PlayWright.Specs
   runPolicy: Serial
-  completionDeadlineSeconds: 600
+  completionDeadlineMinutes: 10

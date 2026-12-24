@@ -21,3 +21,4 @@ spec:
       ref: updates_antigravity
     contextDir: examples/Docker/HttpClient.Specs
   runPolicy: Serial
+  completionDeadlineMinutes: 3
