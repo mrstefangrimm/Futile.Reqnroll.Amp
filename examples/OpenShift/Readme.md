@@ -5,6 +5,7 @@ Demonstrates how to tests various calculator implementations in OpenShift. A cal
 Requires:
 
 - OpenShift. No Docker or Image Registry is required; all is handled by OpenShift
+- Logged in to OpenShift with permissions to add and delete projects
 
 
 
@@ -28,6 +29,8 @@ oc apply -f ./buildconfig-s2i-webcalculatorapi.spec.yaml
 ```
 
 ### 2 Start the Builds
+
+After each build (`oc start-build ...`), wait for the build status "Completed" (UI, Builds/Builds). This is required to save resources.
 
 ```bash
 oc start-build s2i-webcalculator
