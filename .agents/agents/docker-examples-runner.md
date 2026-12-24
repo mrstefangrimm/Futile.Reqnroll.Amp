@@ -15,7 +15,7 @@ Instructions established for running the [examples/Docker/Readme.md](./Readme.md
 ## Constraints
 
 - **Keep in sync with `Readme.md`**: Before running, check whether [Readme.md](./Readme.md) has changed (for example, a port number or project name changed, or new steps were added). If it has changed, suggest adapting `docker-runner.md` to match.
-- **Sandbox / Docker daemon access**: Docker CLI commands cannot run inside the default sandbox (`Access is denied` on `.docker` config/certificates under the user's home directory, plus no network access). Check whether the user has already granted access in the chat to run Docker commands outside the sandbox (`BypassSandbox: true`); if not, ask for permission before running them.
+- **Sandbox / Docker daemon & SUT smoke check access**: Docker CLI commands cannot run inside the default sandbox (`Access is denied` on `.docker` config/certificates under the user's home directory, plus no network access). The mandatory SUT smoke check (`localhost:8081` and `localhost:8080`) also needs `BypassSandbox: true` to reach the Docker-mapped ports on the host. Check whether the user has already granted access in the chat to run commands outside the sandbox (`BypassSandbox: true`); if not, ask for permission before running them.
 - **Shell syntax**: Commands target Windows PowerShell 5.1 (`;` and `$LASTEXITCODE` checks instead of `&&`/`||`, `Push-Location`/`Pop-Location`, and `${PWD}` for volume mounts).
 - **Non-interactive container execution**: Both test Dockerfiles define `ENTRYPOINT ["bash"]`. Omit `-it` and pass `-c "./net10.0/<TestExecutable>"` to `docker run`.
 - **Report volume mounts**: Test binaries and `reqnroll.json` execute under `/app/net10.0/`, so relative `outputFilePath` settings resolve under `/app/net10.0/`:
@@ -46,7 +46,7 @@ Pop-Location
 exit $ec
 ```
 
-### 2. Optional SUT Smoke Check
+### 2. Mandatory SUT Smoke Check (Outside Sandbox)
 
 ```powershell
 $ui = Invoke-WebRequest -Uri "http://localhost:8081" -UseBasicParsing
@@ -116,15 +116,15 @@ Test-Path "examples\Docker\HttpClient.Specs\reqnroll_report.html"
 
 ## Pass / Fail Criteria
 
-- All `docker build` and `docker run` commands exit with code `0`.
+- Both `docker build` and `docker run` commands exit with code `0`.
+- SUT smoke check returns HTTP `200` for `http://localhost:8081` and `result: 3` for `POST http://localhost:8080/api/calculation` (`1 + 2`, `Add`).
 - Both test runners (`WebCalculator.Specs` and `WebCalculatorApi.Specs`) report `Errors: 0, Failed: 0, Skipped: 0, Not Run: 0` (4 tests each in the observed runs).
 - Both `examples\Docker\PlayWright.Specs\reqnroll_report.html` and `examples\Docker\HttpClient.Specs\reqnroll_report.html` exist on the host after container exit and report `Has 'failed' status: False` (16 `PASSED` statuses each in the observed runs).
 
 ## Gaps to Fill In
 
 1. **Report mount path alignment**: `PlayWright.Specs\WebCalculator.Specs\reqnroll.json` uses `report/reqnroll_report.html` while `HttpClient.Specs\WebCalculatorApi.Specs\reqnroll.json` uses `reports/reqnroll_report.html`, and both resolve under `/app/net10.0/` rather than `/app/reports`. Confirm whether you want to standardize both `reqnroll.json` files (e.g., `/app/reports/reqnroll_report.html` or `reports/reqnroll_report.html`) and update `Readme.md` to match.
-2. **SUT smoke check requirement**: Specify whether Step 2 (`http://localhost:8081` and `http://localhost:8080/api/calculation`) is mandatory before running the test containers or optional.
-3. **SUT readiness check**: Specify whether a wait/healthcheck is needed between `docker run -d` for the SUTs and starting the test containers.
-4. **Host-side `dotnet test` scope**: Clarify whether "re-run all the tests" should remain scoped to these Docker example suites or also include solution-level `dotnet test` on the host.
-5. **Report status checks**: Specify whether `reqnroll_report.html` verification should also fail on `skipped`, `pending`, or `undefined` statuses in addition to `failed`.
-6. **Cleanup on failure**: Specify whether Docker containers/images/network should still be cleaned up if a build or test step fails (preserving logs vs. always cleaning up).
+2. **SUT readiness check**: Specify whether a wait/healthcheck is needed between `docker run -d` for the SUTs and starting the test containers.
+3. **Host-side `dotnet test` scope**: Clarify whether "re-run all the tests" should remain scoped to these Docker example suites or also include solution-level `dotnet test` on the host.
+4. **Report status checks**: Specify whether `reqnroll_report.html` verification should also fail on `skipped`, `pending`, or `undefined` statuses in addition to `failed`.
+5. **Cleanup on failure**: Specify whether Docker containers/images/network should still be cleaned up if a build or test step fails (preserving logs vs. always cleaning up).
