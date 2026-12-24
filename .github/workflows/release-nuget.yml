@@ -10,19 +10,28 @@ permissions:
 
 jobs:
   deploy:
+    permissions:
+      id-token: write  # enable GitHub OIDC token issuance for this job
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     steps:
+    - name: NuGet login
+      uses: NuGet/login@v1
+      id: login
+      with:
+        user: ${{ secrets.NUGET_USER }}
     - name: Checkout
       uses: actions/checkout@v7
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 10.0.x
-    - name: Set VERSION variable from tag
+    - name: Set VERSION variable from path
       run: |
-        echo "VERSION=${GITHUB_REF_NAME/release\/}" >> $GITHUB_ENV
-        echo "${VERSION}"
+        VERSION="${GITHUB_REF_NAME/release\/}"
+        echo "VERSION=$VERSION" >> $GITHUB_ENV
+        echo "$VERSION"
     - name: Pack Reqnroll.Amp
       run: |
         dotnet restore src/Reqnroll.Amp/Reqnroll.Amp.csproj
@@ -32,9 +41,9 @@ jobs:
         dotnet restore src/Reqnroll.Amp-windows/Reqnroll.Amp-windows.csproj
         dotnet pack --configuration Release src/Reqnroll.Amp-windows/Reqnroll.Amp-windows.csproj -p:Version=${VERSION} --output .
     - name: Push API
-      run: dotnet nuget push Futile.Reqnroll.Amp.${VERSION}.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.PUSH_NUGET }}
+      run: dotnet nuget push Futile.Reqnroll.Amp.${VERSION}.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
     - name: Push APP
-      run: dotnet nuget push Futile.Reqnroll.Amp-windows.${VERSION}.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.PUSH_NUGET }}
+      run: dotnet nuget push Futile.Reqnroll.Amp-windows.${VERSION}.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
     - name: Create Git Tag
       run: |
         echo "${VERSION}"

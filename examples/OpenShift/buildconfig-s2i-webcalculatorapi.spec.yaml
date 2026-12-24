@@ -21,3 +21,4 @@ spec:
       ref: main
     contextDir: examples/Docker/HttpClient.Specs
   runPolicy: Serial
+  completionDeadlineMinutes: 3

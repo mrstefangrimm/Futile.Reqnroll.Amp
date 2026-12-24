@@ -11,14 +11,10 @@ namespace Reqnroll.Amp;
 public class FlaUIDriverBase : AmpDriver<Window>, IDisposable
 {
     private Application? _application;
+    private AutomationBase? _automation;
     private bool _disposed;
 
     public FlaUIDriverBase(IOptions<AmpSettings> appSettings, IDriverInstanceFactory<Window>? instanceFactory) : base(appSettings, instanceFactory) { }
-
-    ~FlaUIDriverBase()
-    {
-        Dispose(false);
-    }
 
     public ConditionFactory Get => _lazyInstance.Value.Automation.ConditionFactory;
     public Window[] Stubs
@@ -26,7 +22,11 @@ public class FlaUIDriverBase : AmpDriver<Window>, IDisposable
         get
         {
             var automation = _lazyInstance.Value.Automation;
-            return _application!.GetAllTopLevelWindows(automation);
+            if (_application == null)
+            {
+                throw new InvalidOperationException("Stubs is only available when the application was launched by FlaUIDriver.");
+            }
+            return _application.GetAllTopLevelWindows(automation);
         }
     }
 
@@ -37,48 +37,61 @@ public class FlaUIDriverBase : AmpDriver<Window>, IDisposable
             return _instanceFactory.Create();
         }
 
-        var flaUi = _appSettings.Value.FlaUi;
+        var flaUi = _appSettings.Value.FlaUi ?? throw new InvalidOperationException("No FlaUI section defined in reqnroll.ampsettings.json.");
+        var settings = flaUi.Settings ?? throw new InvalidOperationException("No FlaUI settings defined in reqnroll.ampsettings.json.");
 
-        AutomationBase automation = flaUi.Settings.UIA switch
+        _automation = settings.UIA switch
         {
             FlaUIA.UIA2 => new UIA2Automation(),
             FlaUIA.UIA3 => new UIA3Automation(),
-            _ => throw new InvalidOperationException($"Invalid FlaUI Automation {flaUi.Settings.UIA}."),
+            _ => throw new InvalidOperationException($"Invalid FlaUI Automation {settings.UIA}."),
         };
 
-        var profile = GetLaunchProfile(flaUi.Profiles, _launchProfileName);
-        if (profile == null) { throw new InvalidOperationException($"Invalid profile with name {_launchProfileName}."); }
-
-        if (profile.Launch == LaunchCommand.Exe)
+        try
         {
-            _application = Application.Launch(profile.App, _launchArguments ?? profile.Arguments);
-        }
-        else if (profile.Launch == LaunchCommand.StoreApp)
-        {
-            _application = Application.LaunchStoreApp(profile.App, _launchArguments ?? profile.Arguments);
-        }
-        else
-        {
-            throw new InvalidOperationException();
-        }
+            var profile = GetLaunchProfile(flaUi.Profiles, _launchProfileName);
 
-        var mainWindow = _application!.GetMainWindow(automation)!;
+            if (string.IsNullOrWhiteSpace(profile.App))
+            {
+                throw new InvalidOperationException($"Invalid or missing App for FlaUI profile '{_launchProfileName}'.");
+            }
 
-        if (profile.Position != null)
-        {
-            if (!mainWindow.Patterns.Transform.IsSupported || !mainWindow.Patterns.Transform.Pattern.CanMove)
-                throw new InvalidOperationException("profile.position is not supported");
-            mainWindow.Patterns.Transform.Pattern.Move(profile.Position.X, profile.Position.Y);
+            if (profile.Launch == LaunchCommand.Exe)
+            {
+                _application = Application.Launch(profile.App, _launchArguments ?? profile.Arguments ?? string.Empty);
+            }
+            else if (profile.Launch == LaunchCommand.StoreApp)
+            {
+                _application = Application.LaunchStoreApp(profile.App, _launchArguments ?? profile.Arguments ?? string.Empty);
+            }
+            else
+            {
+                throw new InvalidOperationException($"Invalid FlaUI launch command {profile.Launch}.");
+            }
+
+            var mainWindow = _application!.GetMainWindow(_automation)!;
+
+            if (profile.Position != null)
+            {
+                if (!mainWindow.Patterns.Transform.IsSupported || !mainWindow.Patterns.Transform.Pattern.CanMove)
+                    throw new InvalidOperationException("profile.position is not supported");
+                mainWindow.Patterns.Transform.Pattern.Move(profile.Position.X, profile.Position.Y);
+            }
+
+            if (profile.Size != null)
+            {
+                if (!mainWindow.Patterns.Transform.IsSupported || !mainWindow.Patterns.Transform.Pattern.CanResize)
+                    throw new InvalidOperationException("profile.size is not supported");
+                mainWindow.Patterns.Transform.Pattern.Resize(profile.Size.Width, profile.Size.Height);
+            }
+
+            return mainWindow;
         }
-
-        if (profile.Size != null)
+        catch
         {
-            if (!mainWindow.Patterns.Transform.IsSupported || !mainWindow.Patterns.Transform.Pattern.CanResize)
-                throw new InvalidOperationException("profile.size is not supported");
-            mainWindow.Patterns.Transform.Pattern.Resize(profile.Size.Width, profile.Size.Height);
+            CloseResources();
+            throw;
         }
-
-        return mainWindow;
     }
 
     public void Dispose()
@@ -94,16 +107,36 @@ public class FlaUIDriverBase : AmpDriver<Window>, IDisposable
             return;
         }
 
-        if (_application != null)
-        {
-            _application.Close();
-            var application = _application;
-            Retry.WhileFalse(() => application.HasExited, TimeSpan.FromSeconds(2), ignoreException: true);
-            _application.Dispose();
-            _application = null;
-        }
-
         _disposed = true;
+        CloseResources();
+    }
+
+    private void CloseResources()
+    {
+        var application = _application;
+        _application = null;
+        var automation = _automation;
+        _automation = null;
+
+        try
+        {
+            if (application != null)
+            {
+                try
+                {
+                    application.Close();
+                    Retry.WhileFalse(() => application.HasExited, TimeSpan.FromSeconds(2), ignoreException: true);
+                }
+                finally
+                {
+                    application.Dispose();
+                }
+            }
+        }
+        finally
+        {
+            automation?.Dispose();
+        }
     }
 }
 

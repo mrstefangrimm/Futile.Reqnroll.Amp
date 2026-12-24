@@ -29,9 +29,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Reqnroll.Amp\Reqnroll.Amp.csproj">
-            <IncludeInPackage>true</IncludeInPackage>
-        </ProjectReference>
+        <ProjectReference Include="..\Reqnroll.Amp\Reqnroll.Amp.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -21,3 +21,4 @@ spec:
       ref: main
     contextDir: tests/WebCalculatorApi
   runPolicy: Serial
+  completionDeadlineMinutes: 5

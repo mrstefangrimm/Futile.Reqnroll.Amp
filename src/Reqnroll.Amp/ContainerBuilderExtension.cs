@@ -11,7 +11,7 @@ public static class ContainerBuilderExtension
         public void RegisterConfiguration()
         {
             var configuration = new ConfigurationBuilder()
-                .AddJsonFile("reqnroll.ampsettings.json", false, true)
+                .AddJsonFile("reqnroll.ampsettings.json", optional: false, reloadOnChange: false)
                 .Build();
 
             builder.RegisterInstance(configuration)

@@ -18,14 +18,14 @@ public abstract class AmpDriver<T>
     }
 
     /// <summary>
-    /// The tested object with can be a window (flaui), a web page (playwright), a http connection.
+    /// The tested object which can be a window (flaui), a web page (playwright), a http connection.
     /// </summary>
     public T Stub => _lazyInstance.Value;
 
     /// <summary>
     /// Select the test profile. This must be done before Stub is called.
     /// </summary>
-    /// <exception cref="InvalidOperationException">thrown is Stub was called before.</exception>
+    /// <exception cref="InvalidOperationException">thrown if Stub was called before.</exception>
     public void SelectProfile(string profileName, string? launchArguments = null)
     {
         if (_lazyInstance.IsValueCreated)
@@ -40,14 +40,27 @@ public abstract class AmpDriver<T>
     protected abstract T LaunchProfile();
 
     protected static TSettingsProfile GetLaunchProfile<TSettingsProfile>(IDictionary<string, TSettingsProfile>? profiles, string? profileName)
+        where TSettingsProfile : class
     {
-        if (profiles == null || !profiles.Any()) { throw new InvalidOperationException("No profile defined in reqnroll.ampsettings.json."); }
+        if (profiles == null || !profiles.Any())
+        {
+            throw new InvalidOperationException("No profile defined in reqnroll.ampsettings.json.");
+        }
+
         if (profileName == null)
         {
             profileName = profiles.Keys.FirstOrDefault();
-            if (profileName == null || string.IsNullOrEmpty(profileName)) { throw new InvalidOperationException($"Invalid profile name {profileName}."); }
+            if (string.IsNullOrEmpty(profileName))
+            {
+                throw new InvalidOperationException($"Invalid profile name '{profileName}'.");
+            }
         }
 
-        return profiles[profileName];
+        if (!profiles.TryGetValue(profileName, out var profile) || profile == null)
+        {
+            throw new InvalidOperationException($"Invalid profile with name '{profileName}'.");
+        }
+
+        return profile;
     }
 }

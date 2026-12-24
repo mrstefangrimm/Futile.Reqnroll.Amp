@@ -5,6 +5,6 @@
     "featureLanguage": "en"
   },
   "formatters": {
-    "html": { "outputFilePath": "report/reqnroll_report.html" }
+    "html": { "outputFilePath": "reports/reqnroll_report.html" }
   }
 }

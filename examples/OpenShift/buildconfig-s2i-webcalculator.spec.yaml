@@ -21,3 +21,4 @@ spec:
       ref: main
     contextDir: examples/Docker/PlayWright.Specs
   runPolicy: Serial
+  completionDeadlineMinutes: 10

@@ -18,31 +18,38 @@ public class ScreenCapturing : IScreenCapturing
     private readonly bool _takeRecording;
     private readonly string? _outputPath;
     private readonly string? _ffmpegExecutable;
-    private readonly string? _ffmpegTempFile;
-    private readonly string CurrentDateTime = DateTime.Now.ToString("yyyy-MM-dd_Hmmss");
 
     private bool _disposed;
     private bool _recording;
+    private string? _ffmpegTempFile;
     private VideoRecorder? _videoRecorder;
 
     public ScreenCapturing(IOptions<AmpSettings> configuration)
     {
-        if (configuration.Value.FlaUi.Settings.Capturing == null) return;
+        var capturing = configuration.Value.FlaUi?.Settings?.Capturing;
+        if (capturing == null)
+        {
+            return;
+        }
 
-        _takeScreenShots = configuration.Value.FlaUi.Settings.Capturing.Type == CapturingType.Screenshot;
-        _takeRecording = configuration.Value.FlaUi.Settings.Capturing.Type == CapturingType.Recording;
+        _takeScreenShots = capturing.Type == CapturingType.Screenshot;
+        _takeRecording = capturing.Type == CapturingType.Recording;
 
-        _outputPath = configuration.Value.FlaUi.Settings.Capturing.OutputPath != null
-            ? configuration.Value.FlaUi.Settings.Capturing.OutputPath
-            : throw new InvalidOperationException($"Invalid or misssing FlaUI screen capturing output path.");
+        if (!_takeScreenShots && !_takeRecording)
+        {
+            return;
+        }
 
-        _ffmpegExecutable = _takeRecording ? configuration.Value.FlaUi.Settings.Capturing.FFMPEG : string.Empty;
-        _ffmpegTempFile = Path.GetRandomFileName();
-    }
+        _outputPath = !string.IsNullOrWhiteSpace(capturing.OutputPath)
+            ? capturing.OutputPath
+            : throw new InvalidOperationException("Invalid or missing FlaUI screen capturing output path.");
 
-    ~ScreenCapturing()
-    {
-        Dispose(false);
+        if (_takeRecording)
+        {
+            _ffmpegExecutable = !string.IsNullOrWhiteSpace(capturing.FFMPEG)
+                ? capturing.FFMPEG
+                : throw new InvalidOperationException("Invalid or missing FlaUI screen capturing FFMPEG path.");
+        }
     }
 
     public void Dispose()
@@ -58,8 +65,17 @@ public class ScreenCapturing : IScreenCapturing
             return;
         }
 
-        _videoRecorder?.Dispose();
         _disposed = true;
+        try
+        {
+            _videoRecorder?.Dispose();
+            _videoRecorder = null;
+            _recording = false;
+        }
+        finally
+        {
+            TryDeleteTempFile();
+        }
     }
 
     public void TakeScreenshot(FeatureContext featureContext, ScenarioContext scenarioContext)
@@ -70,7 +86,7 @@ public class ScreenCapturing : IScreenCapturing
             img.ApplyOverlays(new MouseOverlay(img));
 
             Directory.CreateDirectory(_outputPath!);
-            string filename = $"{CurrentDateTime} {featureContext.FeatureInfo.Title} {scenarioContext.ScenarioInfo.Title} {scenarioContext.ScenarioExecutionStatus}.png";
+            string filename = BuildArtifactFilename(featureContext, scenarioContext, "png");
             img.ToFile(Path.Combine(_outputPath!, filename));
         }
     }
@@ -81,8 +97,11 @@ public class ScreenCapturing : IScreenCapturing
     {
         if (_takeRecording)
         {
-            _recording = true;
             _videoRecorder?.Dispose();
+            TryDeleteTempFile();
+
+            _ffmpegTempFile = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.avi");
+            _recording = true;
 
             _videoRecorder = new VideoRecorder(
                 new VideoRecorderSettings
@@ -103,23 +122,64 @@ public class ScreenCapturing : IScreenCapturing
 
     public void StopRecording(FeatureContext featureContext, ScenarioContext scenarioContext)
     {
-        if (_recording)
+        if (!_recording)
+        {
+            return;
+        }
+
+        try
         {
             _videoRecorder?.Stop();
+        }
+        finally
+        {
             _videoRecorder?.Dispose();
             _videoRecorder = null;
             _recording = false;
+        }
 
+        if (string.IsNullOrEmpty(_ffmpegTempFile) || !File.Exists(_ffmpegTempFile))
+        {
+            return;
+        }
+
+        try
+        {
             if (scenarioContext.ScenarioExecutionStatus == ScenarioExecutionStatus.TestError)
             {
                 Directory.CreateDirectory(_outputPath!);
-                string filename = $"{CurrentDateTime} {featureContext.FeatureInfo.Title} {scenarioContext.ScenarioInfo.Title} {scenarioContext.ScenarioExecutionStatus}.mp4";
-                File.Move(_ffmpegTempFile!, Path.Combine(_outputPath!, filename));
-            }
-            else
-            {
-                File.Delete(_ffmpegTempFile!);
+                string filename = BuildArtifactFilename(featureContext, scenarioContext, "avi");
+                File.Move(_ffmpegTempFile, Path.Combine(_outputPath!, filename), overwrite: true);
             }
         }
+        finally
+        {
+            TryDeleteTempFile();
+        }
+    }
+
+    private void TryDeleteTempFile()
+    {
+        var tempFile = _ffmpegTempFile;
+        _ffmpegTempFile = null;
+
+        if (!string.IsNullOrEmpty(tempFile) && File.Exists(tempFile))
+        {
+            File.Delete(tempFile);
+        }
+    }
+
+    private static string BuildArtifactFilename(FeatureContext featureContext, ScenarioContext scenarioContext, string extension)
+    {
+        var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HHmmss");
+        var featureTitle = SanitizeFileName(featureContext.FeatureInfo.Title);
+        var scenarioTitle = SanitizeFileName(scenarioContext.ScenarioInfo.Title);
+        return $"{timestamp} {featureTitle} {scenarioTitle} {scenarioContext.ScenarioExecutionStatus}.{extension}";
+    }
+
+    private static string SanitizeFileName(string value)
+    {
+        var invalidChars = Path.GetInvalidFileNameChars();
+        return string.Concat(value.Select(ch => invalidChars.Contains(ch) ? '_' : ch));
     }
 }
