@@ -28,7 +28,8 @@ docker run -d --name webcalculatorapi --network calcnet -p 8080:8080 webcalculat
 ### 2 Test the SUT
 
 #### Web UI:
-URL in browser: [http://localhost:8081](http://localhost:8081)
+Check the URL in browser: [http://localhost:8081](http://localhost:8081)
+
 
 #### Web API:
 ```bash
